@@ -43,6 +43,77 @@
     <td>Sushi</td>
   </tr>
 </table>
+
+</h2>
+
+## Solutions
+
+Below are concise, idiomatic solutions you can drop into the view. They use model associations so the code reads naturally.
+
+Step 1 — transaction list (shows ICO when `from_user` is nil):
+
+```
+<ol>
+  <% Transaction.order(:id).each do |tx| %>
+    <% if tx.from_user.present? %>
+      <li><%= "#{tx.amount} KC from #{tx.from_user.name} to #{tx.to_user&.name || 'Unknown'}" %></li>
+    <% else %>
+      <li><%= "Initial coin offering: #{tx.amount} to #{tx.to_user&.name || 'Unknown'}" %></li>
+    <% end %>
+  <% end %>
+</ol>
+```
+
+Step 2 — per-user balances (loop over users; no hard-coded names):
+
+```
+<h2>Balances</h2>
+<ul>
+  <% User.order(:name).each do |user| %>
+    <% credits = user.received_transactions.sum(:amount) %>
+    <% debits = user.sent_transactions.sum(:amount) %>
+    <% balance = credits - debits %>
+    <li><%= "Balance for #{user.name}: #{balance} KC" %></li>
+  <% end %>
+</ul>
+```
+</ol>
+```
+
+Step 2 — calculate and display balances for each user (do not hard-code names):
+
+```
+<h2>Balances</h2>
+<ul>
+  <% User.order(:name).each do |user| %>
+    <% credits = Transaction.where(to_user_id: user.id).sum(:amount) %>
+    <% debits = Transaction.where(from_user_id: user.id).sum(:amount) %>
+    <% balance = credits - debits %>
+    <li><%= "Balance for #{user.name}: #{balance} KC" %></li>
+  <% end %>
+</ul>
+```
+
+Expected balances (starter data):
+
+- Balance for Brian: 1348 KC
+- Balance for Ben: 2516 KC
+- Balance for Evan: 1164 KC
+- Balance for Anthony: 1456 KC
+- Balance for Krystina: 3516 KC
+
+The same implementation is present in the view at [app/views/transactions/index.html.erb](app/views/transactions/index.html.erb). To support these snippets, the models include associations:
+
+- `Transaction` belongs to `:from_user` (optional) and `:to_user`.
+- `User` has many `:sent_transactions` and `:received_transactions`.
+
+Expected balances (starter data):
+
+- Balance for Brian: 1348 KC
+- Balance for Ben: 2516 KC
+- Balance for Evan: 1164 KC
+- Balance for Anthony: 1456 KC
+- Balance for Krystina: 3516 KC
 ```
 
 <table>
